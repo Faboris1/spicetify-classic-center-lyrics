@@ -212,7 +212,7 @@ test("initializes styles and exposes runtime API", async () => {
   const api = await bootExtension(env);
 
   assert.equal(api.initialized, true);
-  assert.equal(api.version, "1.0.0");
+  assert.equal(api.version, "1.0.1");
 
   const styleEl = env.document.getElementById("classic-center-lyrics-style");
   assert.ok(styleEl, "style tag must be injected");

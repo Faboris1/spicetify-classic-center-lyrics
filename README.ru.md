@@ -80,7 +80,7 @@ spicetify backup apply
 
 - **Windows PowerShell:**
   ```powershell
-  iwr -useb https://raw.githubusercontent.com/Faboris1/spicetify-classic-center-lyrics/main/scripts/install.ps1 -OutFile "$env:TEMP\ccl.ps1"; & "$env:TEMP\ccl.ps1" -Uninstall
+  & ([scriptblock]::Create((iwr -useb https://raw.githubusercontent.com/Faboris1/spicetify-classic-center-lyrics/main/scripts/install.ps1).Content)) -Uninstall
   ```
 - **macOS / Linux:**
   ```bash
