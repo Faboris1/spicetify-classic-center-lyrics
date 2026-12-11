@@ -97,7 +97,7 @@ function Test-SpotifyInstallation {
     return $true
 }
 
-function Ensure-Spicetify {
+function Initialize-Spicetify {
     $exe = Resolve-SpicetifyExe
     if ($exe) {
         $ver = (& $exe -v 2>$null)
@@ -113,7 +113,13 @@ function Ensure-Spicetify {
 
     Write-Step "CLI" "Installing official Spicetify CLI..."
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    Invoke-Expression (Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/spicetify/cli/main/install.ps1").Content
+    $tempInstaller = Join-Path $env:TEMP ("spicetify-cli-install-{0}.ps1" -f [guid]::NewGuid().ToString("N"))
+    try {
+        Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/spicetify/cli/main/install.ps1" -OutFile $tempInstaller
+        & $tempInstaller
+    } finally {
+        Remove-Item -Path $tempInstaller -Force -ErrorAction SilentlyContinue
+    }
 
     $localBin = Join-Path $env:LOCALAPPDATA "spicetify"
     if ((Test-Path $localBin) -and ($env:PATH -notlike "*$localBin*")) {
@@ -241,7 +247,7 @@ function Uninstall-Extension {
 
 try {
     Write-Banner
-    $spicetifyExe = Ensure-Spicetify
+    $spicetifyExe = Initialize-Spicetify
 
     if ($Uninstall) {
         Uninstall-Extension -SpicetifyExe $spicetifyExe
