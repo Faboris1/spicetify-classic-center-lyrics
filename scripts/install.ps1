@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     One-click installer, updater, and uninstaller for Classic Center Lyrics (Spicetify).
 .EXAMPLE
@@ -107,7 +107,7 @@ function Initialize-Spicetify {
 
     Write-WarnLine "Spicetify CLI is not installed."
     $answer = Read-Host "  Install official Spicetify CLI now? [Y/n]"
-    if ($answer -and $answer.Trim().ToLowerInvariant() -notin @("y", "yes", "д", "да")) {
+    if ($answer -and $answer.Trim().ToLowerInvariant() -notin @("y", "yes", ([string][char]0x0434), ([string][char]0x0434 + [char]0x0430))) {
         throw "Spicetify CLI is required. Aborted by user."
     }
 
