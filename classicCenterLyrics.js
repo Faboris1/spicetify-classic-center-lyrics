@@ -1,6 +1,6 @@
 // NAME: Classic Center Lyrics
 // AUTHOR: Doni Moore (Faboris1)
-// VERSION: 1.0.1
+// VERSION: 1.0.2
 // REPOSITORY: https://github.com/Faboris1/spicetify-classic-center-lyrics
 // DESCRIPTION: Restores Spotify's classic centered /lyrics view on mic button click, hides the duplicate right-sidebar lyrics preview (keeping Canvas & cover art), and opens the default lyrics view via Shift + End.
 
@@ -55,7 +55,7 @@
     debug: false,
   };
 
-  const VERSION = "1.0.1";
+  const VERSION = "1.0.2";
   const STYLE_ID = "classic-center-lyrics-style";
   let allowNativeClickOnce = false;
   let lastNonLyricsPath = CONFIG.fallbackRoute;
