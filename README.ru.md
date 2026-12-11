@@ -1,15 +1,24 @@
+<div align="center">
+
 # Classic Center Lyrics
 
 [English](./README.md) | **Русский**
 
+Возвращает классический центральный экран `/lyrics` в Spotify по клику на микрофон, сохраняя Canvas и обложку справа.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-1DB954.svg)](./LICENSE)
 [![CI](https://github.com/Faboris1/spicetify-classic-center-lyrics/actions/workflows/ci.yml/badge.svg)](https://github.com/Faboris1/spicetify-classic-center-lyrics/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
-
-Расширение для Spicetify: возвращает классический центральный экран `/lyrics` по клику на микрофон и убирает дублирующий блок текста из правой панели *Now Playing*, чтобы обложка и Canvas оставались на месте.
-
-В актуальных сборках Spotify Desktop (`1.3.13+`) поведение кнопки микрофона и карточки в правой панели зашито напрямую, поэтому старые фиксы через экспериментальный флаг `enableLyricsVariationsInNPV` больше не работают. При этом сам маршрут `/lyrics` в клиенте никуда не делся — расширение перенаправляет клик на `/lyrics`, скрывает `[data-testid="lyrics-npv-section"]` и его скелетон справа, а для вызова стандартного режима Spotify оставляет `Shift + End` (или `Shift + клик`).
+[![Release](https://img.shields.io/github/v/release/Faboris1/spicetify-classic-center-lyrics?color=1DB954&label=Release)](https://github.com/Faboris1/spicetify-classic-center-lyrics/releases)
+[![Spicetify](https://img.shields.io/badge/Spicetify-Extension-1DB954?logo=spotify&logoColor=white)](https://spicetify.app/)
+[![Spotify](https://img.shields.io/badge/Spotify-1.3.13%2B-191414?logo=spotify&logoColor=1DB954)](#)
 
 ![Classic Center Lyrics](./assets/preview.png)
+
+</div>
+
+---
+
+В актуальных сборках Spotify Desktop (`1.3.13+`) поведение кнопки микрофона и карточки в правой панели зашито напрямую, поэтому старые фиксы через экспериментальный флаг `enableLyricsVariationsInNPV` больше не работают. При этом сам маршрут `/lyrics` в клиенте никуда не делся — расширение перенаправляет клик на `/lyrics`, скрывает `[data-testid="lyrics-npv-section"]` и его скелетон справа, а для вызова стандартного режима Spotify оставляет `Shift + End` (или `Shift + клик`).
 
 ## Установка
 
