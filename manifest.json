@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Classic Center Lyrics",
+    "description": "Restores Spotify's classic centered /lyrics view on mic click, removes the duplicate right-sidebar lyrics preview (keeping Canvas & cover art), and opens the default view via Shift+End. Works on Spotify 1.3.13+.",
+    "preview": "assets/preview.png",
+    "main": "classicCenterLyrics.js",
+    "readme": "README.md",
+    "branch": "main",
+    "authors": [
+      {
+        "name": "Doni Moore",
+        "url": "https://github.com/Faboris1"
+      }
+    ],
+    "tags": ["lyrics", "ui", "classic", "now-playing", "canvas"]
+  }
+]

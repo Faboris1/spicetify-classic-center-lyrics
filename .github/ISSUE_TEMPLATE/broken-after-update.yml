@@ -1,0 +1,49 @@
+name: Broken after Spotify update
+description: Report selectors or behavior that stopped working after a Spotify Desktop update
+title: "[Spotify Update]: "
+labels: ["spotify-update", "bug"]
+body:
+  - type: input
+    id: spotify_version
+    attributes:
+      label: Spotify version
+      placeholder: "e.g. 1.3.14.x"
+    validations:
+      required: true
+  - type: input
+    id: spicetify_version
+    attributes:
+      label: Spicetify version (`spicetify -v`)
+      placeholder: "e.g. 2.46.7"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Pre-flight check
+      options:
+        - label: I already ran `spicetify backup apply` after the Spotify update
+          required: true
+  - type: textarea
+    id: what_broke
+    attributes:
+      label: What stopped working?
+      description: Did the mic button stop opening /lyrics, did the right-panel preview reappear, or did Shift+End stop working?
+    validations:
+      required: true
+  - type: textarea
+    id: devtools
+    attributes:
+      label: DevTools info (optional)
+      description: Output of `window.__classicCenterLyrics` or any errors from Spotify DevTools Console (`Ctrl+Shift+I`)
+      render: text

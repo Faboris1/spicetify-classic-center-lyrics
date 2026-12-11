@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  validate-unix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check extension syntax
+        run: node --check classicCenterLyrics.js
+
+      - name: Run unit tests
+        run: node --test tests/classicCenterLyrics.test.mjs
+
+      - name: Validate Spicetify Marketplace manifest
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const assert = require("node:assert/strict");
+            const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+            assert(Array.isArray(manifest) && manifest.length > 0, "manifest must be a non-empty array");
+            for (const entry of manifest) {
+              for (const field of ["name", "description", "preview", "main", "readme"]) {
+                assert(typeof entry[field] === "string" && entry[field].length > 0, `Missing field: ${field}`);
+              }
+              for (const pathField of ["preview", "main", "readme"]) {
+                assert(fs.existsSync(entry[pathField]), `Referenced file missing: ${entry[pathField]}`);
+              }
+            }
+            console.log("manifest.json validated:", manifest.length, "entry(s)");
+          '
+
+      - name: Validate install.sh syntax
+        run: bash -n scripts/install.sh
+
+  validate-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse install.ps1 AST
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path "scripts/install.ps1"),
+            [ref]$tokens,
+            [ref]$errors
+          )
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_ }
+            exit 1
+          }
+          Write-Host "install.ps1 parsed cleanly ($($tokens.Count) tokens)."
