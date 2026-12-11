@@ -8,7 +8,7 @@ set "REMOTE_URL=https://raw.githubusercontent.com/Faboris1/spicetify-classic-cen
 if exist "%LOCAL_SCRIPT%" (
     powershell -NoProfile -ExecutionPolicy Bypass -File "%LOCAL_SCRIPT%" -Local -NoPause
 ) else (
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "$f = Join-Path $env:TEMP 'classic-center-lyrics-install.ps1'; try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing -Uri '%REMOTE_URL%' -OutFile $f; & $f -NoPause } finally { Remove-Item -Path $f -Force -ErrorAction SilentlyContinue }"
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "$f = Join-Path $env:TEMP 'classic-center-lyrics-install.ps1'; try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing -Uri '%REMOTE_URL%' -OutFile $f; & $f -NoPause } finally { if ($f -and [System.IO.File]::Exists($f)) { try { [System.IO.File]::Delete($f) } catch {} } }"
 )
 
 echo.

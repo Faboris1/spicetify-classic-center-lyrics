@@ -125,7 +125,13 @@ function Initialize-Spicetify {
             throw "Spicetify CLI installer failed with exit code $LASTEXITCODE."
         }
     } finally {
-        Remove-Item -Path $tempInstaller -Force -ErrorAction SilentlyContinue
+        if ($tempInstaller -and [System.IO.File]::Exists($tempInstaller)) {
+            try {
+                [System.IO.File]::Delete($tempInstaller)
+            } catch {
+                Write-Verbose "Temp installer cleanup skipped: $($_.Exception.Message)"
+            }
+        }
     }
 
     $localBin = Join-Path $env:LOCALAPPDATA "spicetify"
@@ -237,8 +243,8 @@ function Uninstall-Extension {
     Write-Step "2/3" "Deleting extension file..."
     $extDir = Get-ExtensionsDir -SpicetifyExe $SpicetifyExe
     $targetPath = Join-Path $extDir $ExtensionFile
-    if (Test-Path $targetPath) {
-        Remove-Item -Path $targetPath -Force
+    if ([System.IO.File]::Exists($targetPath)) {
+        [System.IO.File]::Delete($targetPath)
         Write-Ok "Removed $targetPath"
     } else {
         Write-Ok "File already removed."
