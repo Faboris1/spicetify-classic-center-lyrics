@@ -60,7 +60,12 @@ jobs:
 
       - name: Lint and syntax-check install.sh
         run: |
-          shellcheck scripts/install.sh
+          if grep -n $'\r' scripts/install.sh; then
+            echo "scripts/install.sh must use LF line endings, not CRLF" >&2
+            exit 1
+          fi
+          shellcheck -s sh scripts/install.sh
+          sh -n scripts/install.sh
           bash -n scripts/install.sh
 
   validate-windows:

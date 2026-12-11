@@ -85,7 +85,11 @@ function Test-SpotifyInstallation {
         return $true
     }
 
-    $msStoreApp = Get-AppxPackage -Name "*SpotifyAB.SpotifyMusic*" -ErrorAction SilentlyContinue
+    $msStoreApp = try {
+        Get-AppxPackage -Name "*SpotifyAB.SpotifyMusic*" -ErrorAction SilentlyContinue
+    } catch {
+        $null
+    }
     if ($msStoreApp) {
         Write-WarnLine "Microsoft Store version of Spotify detected."
         Write-WarnLine "Spicetify only supports the standard desktop installer from https://www.spotify.com/download/windows/"
@@ -116,7 +120,10 @@ function Initialize-Spicetify {
     $tempInstaller = Join-Path $env:TEMP ("spicetify-cli-install-{0}.ps1" -f [guid]::NewGuid().ToString("N"))
     try {
         Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/spicetify/cli/main/install.ps1" -OutFile $tempInstaller
-        & $tempInstaller
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $tempInstaller
+        if ($LASTEXITCODE -ne 0) {
+            throw "Spicetify CLI installer failed with exit code $LASTEXITCODE."
+        }
     } finally {
         Remove-Item -Path $tempInstaller -Force -ErrorAction SilentlyContinue
     }
@@ -194,16 +201,15 @@ function Install-Extension {
         }
     }
 
-    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     if ($localSource) {
+        $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
         $content = [System.IO.File]::ReadAllText($localSource, [System.Text.Encoding]::UTF8)
         [System.IO.File]::WriteAllText($targetPath, $content, $utf8NoBom)
         Write-Ok "Copied local file from $localSource"
     } else {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $url = "$RepoRawBase/$ExtensionFile"
-        $resp = Invoke-WebRequest -UseBasicParsing -Uri $url
-        [System.IO.File]::WriteAllText($targetPath, $resp.Content, $utf8NoBom)
+        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $targetPath
         Write-Ok "Downloaded latest release from GitHub"
     }
 
@@ -215,7 +221,7 @@ function Install-Extension {
 
     Invoke-SpicetifyApply -SpicetifyExe $SpicetifyExe
     Write-Host ""
-    Write-Ok "Done! Restart Spotify if it is still open."
+    Write-Ok "Done! Spotify should reopen automatically (restart it manually if needed)."
     Write-Host "      - Mic button click : classic centered /lyrics view (Canvas stays on right)" -ForegroundColor DarkGray
     Write-Host "      - Shift + End      : Spotify's standard lyrics view" -ForegroundColor DarkGray
     Write-Host "      - Shift + Mic      : Spotify's standard lyrics view" -ForegroundColor DarkGray

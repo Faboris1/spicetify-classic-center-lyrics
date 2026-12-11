@@ -1,5 +1,5 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/bin/sh
+set -eu
 
 REPO_RAW_BASE="https://raw.githubusercontent.com/Faboris1/spicetify-classic-center-lyrics/main"
 EXT_FILE="classicCenterLyrics.js"
@@ -25,7 +25,7 @@ EOF
       exit 0
       ;;
     *)
-      echo "[ERR] Unknown option: $arg" >&2
+      printf '[ERR] Unknown option: %s\n' "$arg" >&2
       exit 1
       ;;
   esac
@@ -36,32 +36,38 @@ ensure_spicetify() {
     return 0
   fi
   if [ -x "$HOME/.spicetify/spicetify" ]; then
-    export PATH="$HOME/.spicetify:$PATH"
+    PATH="$HOME/.spicetify:$PATH"
+    export PATH
     return 0
   fi
 
-  echo "[!] Spicetify CLI is not installed."
-  printf "Install official Spicetify CLI now? [Y/n]: "
-  read -r reply || reply="y"
+  printf '[!] Spicetify CLI is not installed.\n'
+  printf 'Install official Spicetify CLI now? [Y/n]: '
+  if [ -r /dev/tty ]; then
+    read -r reply </dev/tty || reply="y"
+  else
+    reply="y"
+  fi
+
   case "${reply:-y}" in
     [Yy]*|"")
       curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh
-      export PATH="$HOME/.spicetify:$PATH"
+      PATH="$HOME/.spicetify:$PATH"
+      export PATH
       ;;
     *)
-      echo "[ERR] Spicetify CLI is required." >&2
+      printf '[ERR] Spicetify CLI is required.\n' >&2
       exit 1
       ;;
   esac
 }
 
 get_extensions_dir() {
-  local userdata
   userdata="$(spicetify path userdata 2>/dev/null | head -n 1 || true)"
   if [ -n "$userdata" ]; then
-    echo "$userdata/Extensions"
+    printf '%s/Extensions\n' "$userdata"
   else
-    echo "${XDG_CONFIG_HOME:-$HOME/.config}/spicetify/Extensions"
+    printf '%s/spicetify/Extensions\n' "${XDG_CONFIG_HOME:-$HOME/.config}"
   fi
 }
 
@@ -80,7 +86,7 @@ TARGET_PATH="$EXT_DIR/$EXT_FILE"
 
 case "$ACTION" in
   install)
-    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || echo "")"
+    SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" 2>/dev/null && pwd || printf '')"
     if [ "$LOCAL_MODE" -eq 1 ] && [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/../$EXT_FILE" ]; then
       cp "$SCRIPT_DIR/../$EXT_FILE" "$TARGET_PATH"
     else
@@ -88,16 +94,16 @@ case "$ACTION" in
     fi
     spicetify config extensions "$EXT_FILE"
     apply_spicetify
-    echo "[OK] Classic Center Lyrics installed to $TARGET_PATH"
+    printf '[OK] Classic Center Lyrics installed to %s\n' "$TARGET_PATH"
     ;;
   reapply)
     apply_spicetify force-backup
-    echo "[OK] Re-applied Spicetify patch."
+    printf '[OK] Re-applied Spicetify patch.\n'
     ;;
   uninstall)
     spicetify config extensions "${EXT_FILE}-"
     rm -f "$TARGET_PATH"
     apply_spicetify
-    echo "[OK] Classic Center Lyrics uninstalled."
+    printf '[OK] Classic Center Lyrics uninstalled.\n'
     ;;
 esac
