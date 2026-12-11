@@ -1,7 +1,7 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import test from "node:test";
 import vm from "node:vm";
 
 const EXTENSION_PATH = path.resolve("classicCenterLyrics.js");
@@ -28,9 +28,7 @@ function createMockEnvironment(initialPath = "/playlist/123") {
     }
 
     getAttribute(name) {
-      return Object.prototype.hasOwnProperty.call(this.attributes, name)
-        ? String(this.attributes[name])
-        : null;
+      return Object.hasOwn(this.attributes, name) ? String(this.attributes[name]) : null;
     }
 
     setAttribute(name, value) {

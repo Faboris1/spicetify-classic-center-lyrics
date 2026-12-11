@@ -172,7 +172,7 @@ function Invoke-SpicetifyApply {
 }
 
 function Install-Extension {
-    param([string]$SpicetifyExe)
+    param([string]$SpicetifyExe, [switch]$UseLocal)
 
     Write-Step "1/4" "Checking Spotify installation..."
     $desktopOk = Test-SpotifyInstallation
@@ -187,7 +187,7 @@ function Install-Extension {
 
     Write-Step "3/4" "Installing $ExtensionFile..."
     $localSource = $null
-    if ($Local -and -not [string]::IsNullOrWhiteSpace($PSScriptRoot)) {
+    if ($UseLocal -and -not [string]::IsNullOrWhiteSpace($PSScriptRoot)) {
         $candidate = Join-Path (Split-Path -Parent $PSScriptRoot) $ExtensionFile
         if (Test-Path $candidate) {
             $localSource = $candidate
@@ -266,7 +266,7 @@ try {
         if ([string]::IsNullOrWhiteSpace($choice)) { $choice = "1" }
 
         switch ($choice.Trim()) {
-            "1" { Install-Extension -SpicetifyExe $spicetifyExe }
+            "1" { Install-Extension -SpicetifyExe $spicetifyExe -UseLocal:$Local }
             "2" {
                 Invoke-SpicetifyApply -SpicetifyExe $spicetifyExe -ForceBackup
                 Write-Ok "Re-applied Spicetify patch successfully."
