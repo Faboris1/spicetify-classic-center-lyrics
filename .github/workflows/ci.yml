@@ -68,6 +68,29 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Check install.ps1 has no BOM, is pure ASCII, and parses via ParseInput (iex-safe)
+        shell: pwsh
+        run: |
+          $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path "scripts/install.ps1"))
+          if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+            Write-Error "scripts/install.ps1 must not have a UTF-8 BOM (breaks PowerShell 5.1 'iwr | iex')."
+            exit 1
+          }
+          $nonAscii = $bytes | Where-Object { $_ -ge 0x80 }
+          if ($nonAscii.Count -gt 0) {
+            Write-Error "scripts/install.ps1 contains $($nonAscii.Count) non-ASCII byte(s), which can break PowerShell 5.1 'iwr | iex'."
+            exit 1
+          }
+          $text = [System.Text.Encoding]::ASCII.GetString($bytes)
+          $tokens = $null
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseInput($text, [ref]$tokens, [ref]$errors)
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_ }
+            exit 1
+          }
+          Write-Host "install.ps1 is BOM-free pure ASCII and ParseInput-clean ($($tokens.Count) tokens)."
+
       - name: Parse install.ps1 AST
         shell: pwsh
         run: |
