@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to package and publish (e.g. v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Resolve release tag
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid release tag: $TAG" >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify extension, tests, manifest, and tag version match
+        env:
+          EXPECTED_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          node --check classicCenterLyrics.js
+          node --test tests/classicCenterLyrics.test.mjs
+          node -e '
+            const fs = require("node:fs");
+            const assert = require("node:assert/strict");
+
+            const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+            assert(Array.isArray(manifest) && manifest.length > 0);
+            for (const entry of manifest) {
+              for (const field of ["name", "description", "preview", "main", "readme"]) {
+                assert(typeof entry[field] === "string" && entry[field].length > 0);
+              }
+              for (const pathField of ["preview", "main", "readme"]) {
+                assert(fs.existsSync(entry[pathField]), `Missing ${entry[pathField]}`);
+              }
+            }
+
+            const expected = process.env.EXPECTED_VERSION;
+            const src = fs.readFileSync("classicCenterLyrics.js", "utf8");
+            const headerVer = src.match(/^\/\/ VERSION:\s*(\S+)/m)?.[1];
+            const constVer = src.match(/const VERSION = "([^"]+)";/)?.[1];
+            assert.equal(headerVer, expected, `Header version (${headerVer}) != tag (${expected})`);
+            assert.equal(constVer, expected, `const VERSION (${constVer}) != tag (${expected})`);
+          '
+
+      - name: Package release artifacts
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          mkdir -p dist
+          cp classicCenterLyrics.js Install-Classic-Lyrics.bat dist/
+          zip -r "dist/classic-center-lyrics-${TAG}.zip" \
+            classicCenterLyrics.js \
+            Install-Classic-Lyrics.bat \
+            scripts/install.ps1 \
+            scripts/install.sh \
+            README.md \
+            README.ru.md \
+            LICENSE
+          (
+            cd dist
+            sha256sum classicCenterLyrics.js Install-Classic-Lyrics.bat "classic-center-lyrics-${TAG}.zip" > SHA256SUMS.txt
+          )
+          ls -la dist/
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: dist/*

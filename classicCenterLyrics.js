@@ -103,13 +103,11 @@
       return;
     }
 
-    const rules = [
-      `${CONFIG.rightPanelLyricsSectionSelector} { display: none !important; }`,
-    ];
+    const rules = [`${CONFIG.rightPanelLyricsSectionSelector} { display: none !important; }`];
 
     if (CONFIG.rightPanelLyricsSkeletonInnerClass) {
       rules.push(
-        `:is(${CONFIG.rightPanelContainerSelector}) div:has(> .${CONFIG.rightPanelLyricsSkeletonInnerClass}) { display: none !important; }`
+        `:is(${CONFIG.rightPanelContainerSelector}) div:has(> .${CONFIG.rightPanelLyricsSkeletonInnerClass}) { display: none !important; }`,
       );
     }
 
@@ -126,10 +124,7 @@
   }
 
   function isLyricsPathname(pathname) {
-    return (
-      pathname === CONFIG.lyricsRoute ||
-      pathname.startsWith(CONFIG.lyricsRoute + "/")
-    );
+    return pathname === CONFIG.lyricsRoute || pathname.startsWith(`${CONFIG.lyricsRoute}/`);
   }
 
   function isOnLyricsPage(history) {
@@ -167,17 +162,14 @@
   }
 
   function isButtonDisabled(btn) {
-    return (
-      Boolean(btn.disabled) || btn.getAttribute("aria-disabled") === "true"
-    );
+    return Boolean(btn.disabled) || btn.getAttribute("aria-disabled") === "true";
   }
 
   function isEditableTarget(target) {
     if (!(target instanceof Element)) return false;
     return (
-      target.matches(
-        "input, textarea, select, [contenteditable=''], [contenteditable='true']"
-      ) || Boolean(target.closest("[contenteditable=''], [contenteditable='true']"))
+      target.matches("input, textarea, select, [contenteditable=''], [contenteditable='true']") ||
+      Boolean(target.closest("[contenteditable=''], [contenteditable='true']"))
     );
   }
 

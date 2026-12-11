@@ -6,26 +6,36 @@ on:
   pull_request:
     branches: ["main"]
 
+permissions:
+  contents: read
+
 jobs:
-  validate-unix:
+  lint-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
+
+      - uses: biomejs/setup-biome@v2
+
+      - name: Lint and check formatting (Biome)
+        run: biome ci classicCenterLyrics.js tests/classicCenterLyrics.test.mjs manifest.json biome.json
 
       - name: Check extension syntax
         run: node --check classicCenterLyrics.js
 
-      - name: Run unit tests
-        run: node --test tests/classicCenterLyrics.test.mjs
+      - name: Run unit tests with coverage
+        run: node --test --experimental-test-coverage tests/classicCenterLyrics.test.mjs
 
-      - name: Validate Spicetify Marketplace manifest
+      - name: Validate manifest, preview PNG, and version consistency
         run: |
           node -e '
             const fs = require("node:fs");
             const assert = require("node:assert/strict");
+
             const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
             assert(Array.isArray(manifest) && manifest.length > 0, "manifest must be a non-empty array");
             for (const entry of manifest) {
@@ -36,16 +46,28 @@ jobs:
                 assert(fs.existsSync(entry[pathField]), `Referenced file missing: ${entry[pathField]}`);
               }
             }
-            console.log("manifest.json validated:", manifest.length, "entry(s)");
+
+            const png = fs.readFileSync(manifest[0].preview);
+            assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], "Preview must be a valid PNG");
+
+            const src = fs.readFileSync("classicCenterLyrics.js", "utf8");
+            const headerVer = src.match(/^\/\/ VERSION:\s*(\S+)/m)?.[1];
+            const constVer = src.match(/const VERSION = "([^"]+)";/)?.[1];
+            assert(headerVer && constVer && headerVer === constVer, `Version mismatch: header=${headerVer} const=${constVer}`);
+
+            console.log("Validated manifest, PNG, and version:", constVer);
           '
 
-      - name: Validate install.sh syntax
-        run: bash -n scripts/install.sh
+      - name: Lint and syntax-check install.sh
+        run: |
+          shellcheck scripts/install.sh
+          bash -n scripts/install.sh
 
   validate-windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
       - name: Parse install.ps1 AST
         shell: pwsh
         run: |
@@ -61,3 +83,53 @@ jobs:
             exit 1
           }
           Write-Host "install.ps1 parsed cleanly ($($tokens.Count) tokens)."
+
+      - name: Lint install.ps1 (PSScriptAnalyzer)
+        shell: pwsh
+        run: |
+          if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
+            Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser -Repository PSGallery
+          }
+          $results = Invoke-ScriptAnalyzer -Path "scripts/install.ps1" -Settings ".github/PSScriptAnalyzerSettings.psd1" -Severity Error,Warning
+          if ($results) {
+            $results | Format-Table -AutoSize
+            exit 1
+          }
+          Write-Host "PSScriptAnalyzer passed with 0 errors/warnings."
+
+  pr-commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Validate PR title (Conventional Commits)
+        uses: amannn/action-semantic-pull-request@v6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Validate commit messages in PR
+        run: |
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._-]+\))?!?: .+'
+          failed=0
+          while IFS= read -r line; do
+            sha="${line%% *}"
+            subject="${line#* }"
+            if [[ "$subject" =~ ^Merge\  ]]; then
+              echo "OK (merge): $sha $subject"
+              continue
+            fi
+            if [[ "$subject" =~ $pattern ]]; then
+              echo "OK: $sha $subject"
+            else
+              echo "INVALID commit message: $sha $subject" >&2
+              echo "Expected Conventional Commit format, e.g. 'fix: update selector'" >&2
+              failed=1
+            fi
+          done < <(git log --format='%h %s' "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}")
+          exit "$failed"

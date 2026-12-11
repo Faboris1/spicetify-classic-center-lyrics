@@ -97,7 +97,7 @@ function Test-SpotifyInstallation {
     return $true
 }
 
-function Ensure-Spicetify {
+function Initialize-Spicetify {
     $exe = Resolve-SpicetifyExe
     if ($exe) {
         $ver = (& $exe -v 2>$null)
@@ -113,7 +113,13 @@ function Ensure-Spicetify {
 
     Write-Step "CLI" "Installing official Spicetify CLI..."
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    Invoke-Expression (Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/spicetify/cli/main/install.ps1").Content
+    $tempInstaller = Join-Path $env:TEMP ("spicetify-cli-install-{0}.ps1" -f [guid]::NewGuid().ToString("N"))
+    try {
+        Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/spicetify/cli/main/install.ps1" -OutFile $tempInstaller
+        & $tempInstaller
+    } finally {
+        Remove-Item -Path $tempInstaller -Force -ErrorAction SilentlyContinue
+    }
 
     $localBin = Join-Path $env:LOCALAPPDATA "spicetify"
     if ((Test-Path $localBin) -and ($env:PATH -notlike "*$localBin*")) {
@@ -166,7 +172,7 @@ function Invoke-SpicetifyApply {
 }
 
 function Install-Extension {
-    param([string]$SpicetifyExe)
+    param([string]$SpicetifyExe, [switch]$UseLocal)
 
     Write-Step "1/4" "Checking Spotify installation..."
     $desktopOk = Test-SpotifyInstallation
@@ -181,7 +187,7 @@ function Install-Extension {
 
     Write-Step "3/4" "Installing $ExtensionFile..."
     $localSource = $null
-    if ($Local -and -not [string]::IsNullOrWhiteSpace($PSScriptRoot)) {
+    if ($UseLocal -and -not [string]::IsNullOrWhiteSpace($PSScriptRoot)) {
         $candidate = Join-Path (Split-Path -Parent $PSScriptRoot) $ExtensionFile
         if (Test-Path $candidate) {
             $localSource = $candidate
@@ -241,7 +247,7 @@ function Uninstall-Extension {
 
 try {
     Write-Banner
-    $spicetifyExe = Ensure-Spicetify
+    $spicetifyExe = Initialize-Spicetify
 
     if ($Uninstall) {
         Uninstall-Extension -SpicetifyExe $spicetifyExe
@@ -260,7 +266,7 @@ try {
         if ([string]::IsNullOrWhiteSpace($choice)) { $choice = "1" }
 
         switch ($choice.Trim()) {
-            "1" { Install-Extension -SpicetifyExe $spicetifyExe }
+            "1" { Install-Extension -SpicetifyExe $spicetifyExe -UseLocal:$Local }
             "2" {
                 Invoke-SpicetifyApply -SpicetifyExe $spicetifyExe -ForceBackup
                 Write-Ok "Re-applied Spicetify patch successfully."
