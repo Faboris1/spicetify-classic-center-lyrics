@@ -1,15 +1,24 @@
+<div align="center">
+
 # Classic Center Lyrics
 
 **English** | [Русский](./README.ru.md)
 
+Brings back Spotify Desktop's centered `/lyrics` view on mic click while keeping Canvas and album art visible on the right.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-1DB954.svg)](./LICENSE)
 [![CI](https://github.com/Faboris1/spicetify-classic-center-lyrics/actions/workflows/ci.yml/badge.svg)](https://github.com/Faboris1/spicetify-classic-center-lyrics/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
-
-Spicetify extension that brings back Spotify's centered `/lyrics` view when you click the mic button, while hiding the duplicate lyrics card in the right Now Playing sidebar so Canvas and album art stay visible.
-
-Recent Spotify Desktop builds (`1.3.13+`) hardcoded the new Now Playing lyrics behavior, so old experimental-flag tweaks like `enableLyricsVariationsInNPV` no longer work. The `/lyrics` route itself is still built into the client, though—this script simply points the mic button back to `/lyrics`, hides `[data-testid="lyrics-npv-section"]` and its loading skeleton on the right, and keeps `Shift + End` (or `Shift + Click`) mapped to Spotify's default view.
+[![Release](https://img.shields.io/github/v/release/Faboris1/spicetify-classic-center-lyrics?color=1DB954&label=Release)](https://github.com/Faboris1/spicetify-classic-center-lyrics/releases)
+[![Spicetify](https://img.shields.io/badge/Spicetify-Extension-1DB954?logo=spotify&logoColor=white)](https://spicetify.app/)
+[![Spotify](https://img.shields.io/badge/Spotify-1.3.13%2B-191414?logo=spotify&logoColor=1DB954)](#)
 
 ![Classic Center Lyrics](./assets/preview.png)
+
+</div>
+
+---
+
+Recent Spotify Desktop builds (`1.3.13+`) hardcoded the new Now Playing lyrics behavior, so old experimental-flag tweaks like `enableLyricsVariationsInNPV` no longer work. The `/lyrics` route itself is still built into the client, though—this script simply points the mic button back to `/lyrics`, hides `[data-testid="lyrics-npv-section"]` and its loading skeleton on the right, and keeps `Shift + End` (or `Shift + Click`) mapped to Spotify's default view.
 
 ## Install
 
